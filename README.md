@@ -10,6 +10,7 @@ authorization policy, and provides audit logging of all decisions.
 | Method | Path                  | Auth | Description                                                  |
 | ------ | --------------------- | ---- | ------------------------------------------------------------ |
 | `GET`  | `/health`             | No   | Liveness check with non-sensitive configuration status       |
+| `GET`  | `/ready`              | No   | Readiness: 200 when the start policy allows (built-in policy: every required secret set and non-blank), else 503 |
 | `GET`  | `/v1/secrets/status`  | Yes  | Current allow/deny status from required-secret checks        |
 | `POST` | `/v1/authorize-start` | Yes  | Pre-start authorization for runtime calls (used by Svalinn)  |
 | `GET`  | `/metrics`            | No   | Operational metrics (counters, uptime, rate limiter stats)   |
@@ -127,17 +128,26 @@ Every authorization decision and authentication failure is recorded:
 
 ## Development
 
+Requires [Bun](https://bun.sh) (CI uses Bun 1.4.1). Bun's install script
+needs `unzip`. Run the commands below from the repository root.
+
 ```bash
-cd container-stack/rokur
+# Install dependencies (smol-toml)
+bun install --frozen-lockfile
 
 # Run in development mode
 export ROKUR_ENV=development
+export ROKUR_HOST=127.0.0.1   # the default 0.0.0.0 would expose dev-token
 export ROKUR_REQUIRED_SECRETS=panic_profile,panll_api_token
 export ROKUR_SECRET_PANIC_PROFILE=enabled
 export ROKUR_SECRET_PANLL_API_TOKEN=abc123
 export ROKUR_API_TOKEN=dev-token
 bun run dev
+```
 
+Stop the development server, then run the tests from the repository root:
+
+```bash
 # Run tests
 bun test
 
@@ -154,6 +164,9 @@ unpinned `bun x` fetch at task time would be a supply-chain surface the rest of
 the estate does not accept. Choosing a pinned formatter is a separate change.
 
 ## External-Policy Example (Ephapax Adapter Slot)
+
+Stop the development server first (both use the same port), and run this in
+the same shell so the development variables above are still set.
 
 ```bash
 export ROKUR_POLICY_BACKEND=external
